@@ -24,7 +24,9 @@ defmodule Heron.Notifier do
 
   Notifiers run in the process that emitted the event, which may be an Oban job running a batch, so
   keep them fast: enqueue a job for slow work. A notifier that raises, exits or throws is logged and
-  ignored; it can never fail a run. Use `Heron.migration_for/1` to find the run's migration module.
+  ignored; it can never fail a run. Use `Heron.migration_for/1` to find the run's migration module,
+  and `run.origin` for where the run was started from, as passed to `Heron.start/2`,
+  `Heron.revert/2` or `Heron.resume/2`.
   """
 
   alias Heron.Run

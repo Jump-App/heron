@@ -44,6 +44,7 @@ defmodule Heron.Run do
     field :error_message, :string
     field :finalized_at, :utc_datetime_usec
     field :metadata, :map, default: %{}
+    field :origin, :map, default: %{}
     field :migration_name, :string
     field :migration_timestamp, :string
     field :oban_job_id, :integer
@@ -70,6 +71,7 @@ defmodule Heron.Run do
     :error_message,
     :finalized_at,
     :metadata,
+    :origin,
     :migration_name,
     :migration_timestamp,
     :oban_job_id,

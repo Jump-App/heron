@@ -50,6 +50,10 @@ defmodule Heron.Messages do
     "Metadata must be a map that can be stored as JSON: #{message}"
   end
 
+  def friendly_count_error_message({:invalid_origin, message}) do
+    "Origin must be a map that can be stored as JSON: #{message}"
+  end
+
   def friendly_count_error_message({:dependents_not_reversible, names}) do
     "#{Enum.join(names, ", ")} can't be reverted and #{if length(names) == 1, do: "depends", else: "depend"} " <>
       "on this migration. Pass allow_irreversible_dependents: true to revert it anyway."

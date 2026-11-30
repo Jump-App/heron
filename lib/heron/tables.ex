@@ -105,6 +105,7 @@ defmodule Heron.Tables do
       add :records_baseline, :bigint, null: false, default: 0
       add :total_count, :bigint
       add :metadata, :map, null: false, default: %{}
+      add :origin, :map, null: false, default: %{}
       add :error, :map
       add :error_message, :text
       add :oban_job_id, :bigint

@@ -109,6 +109,7 @@ defmodule Heron.Starts do
 
     with {:ok, metadata} <-
            opts |> Keyword.get_lazy(:metadata, fn -> inherited_metadata(previous_run, direction) end) |> to_json(),
+         {:ok, origin} <- opts |> Keyword.get(:origin, %{}) |> to_json(:invalid_origin),
          :ok <- check_continuing(previous_run, opts[:continuing]),
          :ok <- check_reversible(module, direction),
          :ok <- Dependencies.check_dependency_graph(module, direction, opts),
@@ -122,7 +123,8 @@ defmodule Heron.Starts do
              direction: direction,
              total_count: nil,
              dependency_timestamps: if(direction == :forward, do: Dependencies.dependency_timestamps(module), else: []),
-             metadata: metadata
+             metadata: metadata,
+             origin: origin
            })
            |> Runs.create_run(),
          :ok <- check_no_newer_run(timestamp, run, newest_seen_id) do
@@ -222,15 +224,17 @@ defmodule Heron.Starts do
   defp inherited_metadata(%Run{direction: :forward, metadata: metadata}, :reverse), do: metadata || %{}
   defp inherited_metadata(_run, _direction), do: %{}
 
-  # Metadata is stored as JSON, so it's given to callbacks, and compared with a previous run's, in
-  # the form it's read back in.
-  def to_json(metadata) when is_map(metadata) do
-    {:ok, metadata |> Jason.encode!() |> Jason.decode!()}
+  # Metadata and origin are stored as JSON, so they're given to callbacks and notifiers, and
+  # metadata is compared with a previous run's, in the form they're read back in.
+  def to_json(map, error \\ :invalid_metadata)
+
+  def to_json(map, error) when is_map(map) do
+    {:ok, map |> Jason.encode!() |> Jason.decode!()}
   rescue
-    error -> {:error, {:invalid_metadata, Exception.message(error)}}
+    exception -> {:error, {error, Exception.message(exception)}}
   end
 
-  def to_json(metadata), do: {:error, {:invalid_metadata, "expected a map, got: #{inspect(metadata)}"}}
+  def to_json(other, error), do: {:error, {error, "expected a map, got: #{inspect(other)}"}}
 
   # Resuming names the run it continues, so a run started since then refuses the resume.
   defp check_continuing(_previous_run, nil), do: :ok

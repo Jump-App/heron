@@ -125,8 +125,16 @@ defmodule Heron do
   @doc """
   Starts `module` forward. Same as `begin_and_enqueue/2`.
 
-  Options: `:metadata`, a map stored on the run and passed to the migration's callbacks. It's stored
-  as JSON, so callbacks receive it with string keys, and values such as dates as strings.
+  Options:
+
+    * `:metadata` - the run's scope, a map passed to the migration's callbacks. A start continues an
+      interrupted run's progress only when its metadata is the same.
+    * `:origin` - where the run was started from, such as who started it, for your notifiers. It
+      isn't passed to callbacks, isn't compared with an earlier run's, and isn't carried over to the
+      next run.
+
+  Both are stored as JSON, so they're read back with string keys, and values such as dates as
+  strings.
   """
   @spec start(module(), keyword()) :: {:ok, Run.t()} | {:error, term()}
   def start(module, opts \\ []), do: begin_and_enqueue(module, Keyword.put(opts, :direction, :forward))
@@ -328,10 +336,19 @@ defmodule Heron do
   Only a migration's latest run can be resumed; an older one returns `{:error, :superseded}`, and a
   run that is neither failed nor stopped returns `{:error, :not_resumable}`. To run the migration
   with different metadata, start it with `start/2`, which begins from scratch.
+
+  Options: `:origin`, where the new run was started from (see `start/2`).
   """
-  @spec resume(Run.t()) :: {:ok, Run.t()} | {:error, term()}
-  def resume(%Run{status: status} = run) when status in [:failed, :stopped] do
-    opts = [direction: run.direction, metadata: run.metadata || %{}, continuing: run.id]
+  @spec resume(Run.t(), keyword()) :: {:ok, Run.t()} | {:error, term()}
+  def resume(run, opts \\ [])
+
+  def resume(%Run{status: status} = run, opts) when status in [:failed, :stopped] do
+    opts = [
+      direction: run.direction,
+      metadata: run.metadata || %{},
+      origin: Keyword.get(opts, :origin, %{}),
+      continuing: run.id
+    ]
 
     case Runs.migration_for(run) do
       nil -> {:error, :unknown_migration}
@@ -339,7 +356,7 @@ defmodule Heron do
     end
   end
 
-  def resume(%Run{}), do: {:error, :not_resumable}
+  def resume(%Run{}, _opts), do: {:error, :not_resumable}
 
   @doc """
   Starts reverting `module`. See the reversal rules above.
@@ -347,6 +364,7 @@ defmodule Heron do
   Options:
 
     * `:metadata` - the revert run's metadata (default: the forward run's);
+    * `:origin` - where the revert was started from (see `start/2`);
     * `:allow_irreversible_dependents` - `true` to revert even though a dependent that can't be
       reverted is applied. Its changes stay in place on top of the reverted data.
   """

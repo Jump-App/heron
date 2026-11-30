@@ -93,4 +93,33 @@ defmodule Heron.ResumeTest do
 
     assert Heron.latest_run_for_timestamp(Noop.__migration_timestamp__()) == nil
   end
+
+  test "stores where a run was started from" do
+    {:ok, run} = Heron.begin_migration(Noop, origin: %{started_by: "alice"})
+
+    assert run.origin == %{"started_by" => "alice"}
+  end
+
+  test "a resume with a different origin continues the stopped run" do
+    {:ok, run} = Heron.begin_migration(Noop, metadata: %{"account_id" => "acct_1"}, origin: %{"by" => "auto"})
+    {:ok, stopped} = Heron.stop_run(run)
+    progress(stopped)
+
+    assert {:ok, resumed} = Heron.resume(Heron.get_run(run.id), origin: %{"by" => "alice"})
+
+    assert %Heron.Run{cursor: "42", records_processed: 7, origin: %{"by" => "alice"}} = Heron.get_run(resumed.id)
+  end
+
+  test "doesn't carry a run's origin over to the next run" do
+    {:ok, run} = Heron.begin_migration(Noop, origin: %{"by" => "alice"})
+    {:ok, stopped} = Heron.stop_run(run)
+
+    assert {:ok, resumed} = Heron.resume(stopped)
+
+    assert resumed.origin == %{}
+  end
+
+  test "an origin that can't be stored as JSON is refused" do
+    assert {:error, {:invalid_origin, _message}} = Heron.begin_migration(Noop, origin: %{pid: self()})
+  end
 end
