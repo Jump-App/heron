@@ -215,7 +215,9 @@ defmodule Heron.Starts do
 
   # A run continuing in its own direction keeps its scope, and so does a revert of a forward run.
   defp inherited_metadata(%Run{status: status, direction: direction, metadata: metadata}, direction)
-       when status in [:failed, :stopped], do: metadata || %{}
+       when status in [:failed, :stopped] do
+    metadata || %{}
+  end
 
   defp inherited_metadata(%Run{direction: :forward, metadata: metadata}, :reverse), do: metadata || %{}
   defp inherited_metadata(_run, _direction), do: %{}
