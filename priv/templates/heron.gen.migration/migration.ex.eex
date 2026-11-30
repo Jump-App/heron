@@ -1,0 +1,25 @@
+defmodule <%= inspect(@module) %> do
+  use Heron.Migration,
+    description: "TODO: describe what this migration does"<%= if @dependencies != [] do %>,
+    dependencies: [
+      <%= Enum.map_join(@dependencies, ",\n      ", &inspect/1) %>
+    ]<% end %>
+
+  @impl Heron.Migration
+  def query(_run) do
+    # Return an Ecto query that selects only records that still need migrating, with an :id.
+    # With the default :cursor strategy, Heron adds `WHERE id > cursor ORDER BY id LIMIT batch_size`.
+    #
+    #   from(u in "users", where: is_nil(u.migrated_at), select: %{id: u.id, email: u.email})
+    raise "not implemented"
+  end
+
+  @impl Heron.Migration
+  def migrate_batch(_records, _run) do
+    # Process one batch of records returned by query/1. It may run again on resume, so make it
+    # idempotent. Return :ok or {:error, reason}.
+    raise "not implemented"
+  end
+
+  # To make it reversible, implement reverse_query/1 and reverse_batch/2 (see "Reversal" in Heron.Migration).
+end

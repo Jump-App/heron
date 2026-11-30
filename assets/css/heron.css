@@ -1,0 +1,170 @@
+/*
+ * Source for priv/static/heron.css, which the dashboard inlines. Rebuild with `mix assets.build`
+ * and commit the result.
+ *
+ * Imported without `layer(...)` and without preflight: the output must stay unlayered so a host's
+ * unlayered resets (such as Tailwind v3's preflight) can't override it, and it must never restyle
+ * the host's own page. Every class is prefixed `h:` so it can't collide with the host's classes.
+ */
+
+@import "tailwindcss/theme.css" prefix(h);
+@import "tailwindcss/utilities.css" prefix(h);
+
+@source "../../lib/heron/web";
+/* Progress widths are classes, since a Content Security Policy can forbid inline style attributes. */
+@source inline("h:w-[{0..100}%]");
+
+@theme inline {
+  --color-surface: var(--heron-surface);
+  --color-muted: var(--heron-muted);
+  --color-line: var(--heron-line);
+  --color-line-strong: var(--heron-line-strong);
+  --color-fg: var(--heron-fg);
+  --color-fg-2: var(--heron-fg-2);
+  --color-fg-3: var(--heron-fg-3);
+  --color-accent: var(--heron-accent);
+  --color-accent-hover: var(--heron-accent-hover);
+  --color-accent-soft: var(--heron-accent-soft);
+  --color-success: var(--heron-success);
+  --color-success-soft: var(--heron-success-soft);
+  --color-warning: var(--heron-warning);
+  --color-warning-soft: var(--heron-warning-soft);
+  --color-danger: var(--heron-danger);
+  --color-danger-soft: var(--heron-danger-soft);
+  --color-info: var(--heron-info);
+  --color-info-soft: var(--heron-info-soft);
+  --color-neutral: var(--heron-neutral);
+  --color-neutral-soft: var(--heron-neutral-soft);
+  --color-revert: var(--heron-revert);
+  --color-revert-soft: var(--heron-revert-soft);
+  --shadow-card: var(--heron-shadow);
+  --shadow-float: var(--heron-shadow-float);
+  --font-sans: var(--heron-font-sans);
+  --font-mono: var(--heron-font-mono);
+}
+
+@theme {
+  --animate-heron-slide: heron-slide 1.4s ease-in-out infinite;
+
+  @keyframes heron-slide {
+    0% {
+      transform: translateX(-100%);
+    }
+
+    100% {
+      transform: translateX(260%);
+    }
+  }
+}
+
+.heron {
+  --heron-font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --heron-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --heron-surface: #ffffff;
+  --heron-muted: #f2f4f7;
+  --heron-line: #e4e7ec;
+  --heron-line-strong: #d0d5dd;
+  --heron-fg: #101828;
+  --heron-fg-2: #475467;
+  --heron-fg-3: #98a2b3;
+  --heron-accent: #2563eb;
+  --heron-accent-hover: #1d4ed8;
+  --heron-accent-soft: #eff4ff;
+  --heron-success: #067647;
+  --heron-success-soft: #ecfdf3;
+  --heron-warning: #b54708;
+  --heron-warning-soft: #fffaeb;
+  --heron-danger: #b42318;
+  --heron-danger-soft: #fef3f2;
+  --heron-info: #175cd3;
+  --heron-info-soft: #eff8ff;
+  --heron-neutral: #475467;
+  --heron-neutral-soft: #f2f4f7;
+  --heron-revert: #6941c6;
+  --heron-revert-soft: #f4f3ff;
+  --heron-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --heron-shadow-float: 0 20px 24px -4px rgba(16, 24, 40, 0.12), 0 8px 8px -4px rgba(16, 24, 40, 0.04);
+
+  color: var(--heron-fg);
+  font-family: var(--heron-font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dark .heron,
+[data-theme="dark"] .heron {
+  --heron-surface: #161b26;
+  --heron-muted: #1f242f;
+  --heron-line: #2a303c;
+  --heron-line-strong: #383f4c;
+  --heron-fg: #f5f5f6;
+  --heron-fg-2: #a4a7ae;
+  --heron-fg-3: #6b7180;
+  --heron-accent: #3b82f6;
+  --heron-accent-hover: #60a5fa;
+  --heron-accent-soft: rgba(59, 130, 246, 0.14);
+  --heron-success: #47cd89;
+  --heron-success-soft: rgba(71, 205, 137, 0.12);
+  --heron-warning: #fdb022;
+  --heron-warning-soft: rgba(253, 176, 34, 0.12);
+  --heron-danger: #f97066;
+  --heron-danger-soft: rgba(249, 112, 102, 0.12);
+  --heron-info: #53b1fd;
+  --heron-info-soft: rgba(83, 177, 253, 0.12);
+  --heron-neutral: #a4a7ae;
+  --heron-neutral-soft: rgba(164, 167, 174, 0.12);
+  --heron-revert: #a48afb;
+  --heron-revert-soft: rgba(164, 138, 251, 0.14);
+  --heron-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --heron-shadow-float: 0 20px 24px -4px rgba(0, 0, 0, 0.5);
+}
+
+/*
+ * A reset scoped to the dashboard, standing in for the preflight Heron leaves out. `:where` keeps it
+ * at element specificity, so Heron's utility classes always win over it.
+ */
+
+:where(.heron) *,
+:where(.heron) *::before,
+:where(.heron) *::after {
+  box-sizing: border-box;
+  border: 0 solid var(--heron-line);
+}
+
+:where(.heron) h1,
+:where(.heron) h2,
+:where(.heron) h3,
+:where(.heron) p,
+:where(.heron) dl,
+:where(.heron) dd,
+:where(.heron) ol,
+:where(.heron) ul {
+  margin: 0;
+  padding: 0;
+}
+
+:where(.heron) ol,
+:where(.heron) ul {
+  list-style: none;
+}
+
+:where(.heron) button,
+:where(.heron) input {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+
+:where(.heron) button {
+  cursor: pointer;
+}
+
+:where(.heron) table {
+  border-collapse: collapse;
+}
+
+:where(.heron) svg {
+  display: block;
+}

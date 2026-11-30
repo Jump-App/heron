@@ -1,0 +1,24 @@
+defmodule Heron.Test.Fixtures.StopDuringBeforeRun do
+  @moduledoc false
+
+  use Heron.Migration,
+    description: "Test migration whose run is stopped just before before_run/1",
+    batch_size: 1,
+    throttle_ms: 1
+
+  alias Heron.Migration
+
+  @impl Migration
+  def query(_run) do
+    from(r in "heron_runs", select: %{id: r.id})
+  end
+
+  @impl Migration
+  def migrate_batch(_records, _run), do: :ok
+
+  @impl Migration
+  def before_run(run) do
+    {:ok, _stopped} = Heron.stop_run(run)
+    :ok
+  end
+end

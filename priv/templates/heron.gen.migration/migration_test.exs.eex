@@ -1,0 +1,12 @@
+defmodule <%= inspect(@module) %>Test do
+  use ExUnit.Case, async: true
+
+  describe "query/1" do
+    test "returns only records that still need migrating"
+  end
+
+  describe "migrate_batch/2" do
+    test "migrates a batch of records"
+    test "is idempotent"
+  end
+end
