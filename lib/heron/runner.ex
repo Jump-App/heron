@@ -4,6 +4,7 @@ defmodule Heron.Runner do
   import Ecto.Query
 
   alias Heron.Config
+  alias Heron.Cursor
   alias Heron.ErrorShape
   alias Heron.Events
   alias Heron.Finalize
@@ -670,7 +671,7 @@ defmodule Heron.Runner do
   defp apply_cursor(query, nil), do: query
 
   defp apply_cursor(query, cursor) do
-    where(query, [r], r.id > ^decode_cursor(cursor))
+    where(query, [r], r.id > ^Cursor.decode!(cursor))
   end
 
   defp maybe_after_run(module, run, on_log) do
@@ -694,29 +695,6 @@ defmodule Heron.Runner do
     end
   end
 
-  # The cursor is the last processed id as JSON, so an integer id (`123`) and a text id that looks like
-  # one (`"001"`) come back as the type they were. A schemaless query returns a uuid column as its 16
-  # raw bytes, which JSON can't hold, so a binary that isn't printable text is stored base64-encoded
-  # and decoded back to the same bytes.
-  defp encode_cursor(id) when is_binary(id) do
-    if String.printable?(id), do: Jason.encode!(id), else: Jason.encode!(%{"b64" => Base.encode64(id)})
-  end
-
-  defp encode_cursor(id), do: Jason.encode!(id)
-
-  defp decode_cursor(cursor) do
-    with {:ok, decoded} <- Jason.decode(cursor),
-         {:ok, id} <- cursor_id(decoded) do
-      id
-    else
-      _invalid -> raise ArgumentError, "the run's cursor #{inspect(cursor)} isn't one Heron wrote"
-    end
-  end
-
-  defp cursor_id(id) when is_integer(id) or is_binary(id), do: {:ok, id}
-  defp cursor_id(%{"b64" => encoded}) when is_binary(encoded), do: Base.decode64(encoded)
-  defp cursor_id(_decoded), do: :error
-
   defp batch_ids(records) do
     Enum.map(records, fn
       %{id: id} -> stringify_id(id)
@@ -729,7 +707,7 @@ defmodule Heron.Runner do
   defp stringify_id(id), do: id
 
   defp next_cursor!(records) do
-    records |> Enum.map(&record_id!/1) |> List.last() |> encode_cursor()
+    records |> Enum.map(&record_id!/1) |> List.last() |> Cursor.encode()
   end
 
   defp record_id!(%{id: id}), do: id

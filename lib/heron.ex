@@ -46,6 +46,7 @@ defmodule Heron do
   import Ecto.Query
 
   alias Heron.Config
+  alias Heron.Cursor
   alias Heron.Dependencies
   alias Heron.DryRun
   alias Heron.Events
@@ -62,6 +63,18 @@ defmodule Heron do
   require Logger
 
   @active_oban_states Oban.Job.unique_states(:incomplete) |> Enum.map(&Atom.to_string/1)
+
+  @doc """
+  The id of the last record a `:cursor` run processed, as `query/1` returned it, or `nil` before its
+  first batch.
+
+  Heron already resumes `query/1` after this id. Read it when the query bounds a page of its own,
+  such as a subquery with a `limit`, that also has to start after the cursor. Accepts any map with a
+  `:cursor`, so a migration's tests can call `query(%{cursor: nil})`.
+  """
+  @spec cursor(%{cursor: String.t() | nil}) :: integer() | binary() | nil
+  def cursor(%{cursor: nil}), do: nil
+  def cursor(%{cursor: cursor}), do: Cursor.decode!(cursor)
 
   @doc "The run with `id`, or `nil`. An id that isn't a valid run id returns `nil`."
   @spec get_run(term()) :: Run.t() | nil

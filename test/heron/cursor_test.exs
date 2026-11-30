@@ -45,6 +45,37 @@ defmodule Heron.CursorTest do
     end
   end
 
+  describe "Heron.cursor/1" do
+    test "is nil before the first batch" do
+      assert Heron.cursor(%{cursor: nil}) == nil
+    end
+
+    test "gives back the last processed id as query/1 returned it" do
+      Repo.query!("CREATE TABLE heron_text_id_records (id text PRIMARY KEY, processed boolean NOT NULL DEFAULT false)")
+      Repo.query!("INSERT INTO heron_text_id_records (id) VALUES ('001'), ('002'), ('010')")
+
+      {:ok, run} = Heron.begin_migration(TextIds)
+      {:ok, run} = Heron.finalize_run(run, TextIds, enqueue: false)
+      {:ok, run} = Heron.Runner.mark_running(run)
+      {:continue, run, _ids} = Heron.Runner.execute_batch(TextIds, run)
+
+      assert Heron.cursor(run) == "001"
+    end
+
+    test "gives back a uuid's raw bytes" do
+      Repo.query!("CREATE TABLE heron_uuid_records (id uuid PRIMARY KEY, visits integer NOT NULL DEFAULT 0)")
+      Repo.query!("INSERT INTO heron_uuid_records (id) SELECT gen_random_uuid() FROM generate_series(1, 3)")
+      %{rows: [[first]]} = Repo.query!("SELECT id FROM heron_uuid_records ORDER BY id LIMIT 1")
+
+      {:ok, run} = Heron.begin_migration(UuidIds)
+      {:ok, run} = Heron.finalize_run(run, UuidIds, enqueue: false)
+      {:ok, run} = Heron.Runner.mark_running(run)
+      {:continue, run, _ids} = Heron.Runner.execute_batch(UuidIds, run)
+
+      assert Heron.cursor(run) == first
+    end
+  end
+
   test "a backfill doesn't need its records to have an id" do
     Repo.query!("""
     CREATE TABLE heron_keyed_records (
