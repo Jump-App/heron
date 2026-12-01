@@ -56,7 +56,7 @@ Heron runs it in batches as Oban jobs, stores its progress, and resumes it after
 
 [Fly's Safe Ecto Migrations guide](https://fly.io/phoenix-files/backfilling-data/) shows how to
 write a safe backfill by hand, as an Ecto migration you run from a release task. Heron is the
-dedicated system that guide recommends once backfills become routine. It keeps the guide's
+kind of dedicated system you reach for once backfills become routine. It keeps the guide's
 techniques (keyset batching, throttling, idempotent queries) and adds run state, resumption,
 reversal, dependencies, automatic starts and a UI. For *schema* changes, such as concurrent
 indexes and constraints, follow that guide; Heron only changes rows.
@@ -87,16 +87,6 @@ defmodule MyApp.Repo.Migrations.AddHeron do
 end
 ```
 
-If your data migrations already ran under another system, copy their history into `heron_runs` in
-the same migration, so it's there before Heron starts: a migration with no runs is eligible to start
-automatically, so without its history it would run again. When copying:
-
-- Copied runs get `heron_runs`' own integer ids, so rewrite anything that refers to the old ids,
-  such as the `run_id` of jobs still queued.
-- Store each cursor as Heron does, as JSON: an integer id as a number (`42`), a text id as a JSON
-  string (`"usr_abc"`).
-- Stop the old system's workers before Heron starts, so only Heron advances the copied runs.
-
 The tables go in `public`, or in the schema given by `prefix:` or by the migration's own prefix.
 Heron's queries don't name a schema, so a schema other than `public` must be on the repo's
 `search_path`.
@@ -118,10 +108,9 @@ config :my_app, Oban,
 `Heron.Plugin` resumes runs orphaned by a restart, and starts the next eligible migration whenever
 none is running, so a deployed migration runs on its own. Lifeline is required: a job that was
 executing when its node died stays `executing` until Lifeline rescues it, and until then Heron
-treats the run as alive. Oban Pro users can use DynamicLifeline instead. A process Lifeline rescued
-while it kept working still stops when its run is stopped or taken over (see "Ownership" in
-`Heron.Jobs.RunMigration`). A migration that has run before is left for you to rerun, resume or
-revert. Pass `auto_start: false` to start migrations only by hand.
+treats the run as alive. Oban Pro users can use DynamicLifeline instead. A migration that has run
+before is left for you to rerun, resume or revert. Pass `auto_start: false` to start migrations only
+by hand.
 
 See `Heron.Config` for every option, and `Heron.Jobs` for running Heron's jobs through your own worker modules.
 
@@ -138,10 +127,9 @@ timestamp in the filename identifies the migration.
 
 The contract that makes batching safe: **`query/1` returns only rows that still need migrating.**
 Once a batch is processed, its rows must no longer match. That one rule makes restarting, resuming
-and progress counting work. Stopping a run cancels its job, which can interrupt `migrate_batch/2`
-mid-statement, and a batch may run again: one in flight when a node stops, or one still finishing
-while a new job takes the run over. So keep batches idempotent. `batch_transaction?: true` adds that
-an interrupted batch leaves no partial writes; it doesn't make a batch safe to run twice.
+and progress counting work. A batch can be interrupted partway, by a stopped run or a node going
+down, and can run more than once, so keep batches idempotent. Set `batch_transaction?: true` if a
+partially written batch would be a problem.
 
 See `Heron.Migration` for strategies, options, reversal, verification and runaway protection.
 
@@ -181,11 +169,10 @@ scope "/admin" do
 end
 ```
 
-A resolver is required. When the LiveView reconnects, the route's plug pipeline doesn't run again,
-so put your authentication in `on_mount` hooks, which run on every mount.
-
-With a Content Security Policy that disallows inline styles, pass `csp_nonce_assign_key:` with the
-conn assign that holds your style nonce, and the dashboard's bundled stylesheet will carry it.
+A resolver is required: a `Heron.Web.Resolver` decides who may view the dashboard and who may
+start, stop, resume, revert or dry-run migrations, and is checked on every mount and every action.
+When the LiveView reconnects, the route's plug pipeline doesn't run again, so put your
+authentication in `on_mount` hooks, which run on every mount.
 
 The dashboard shows the run in progress with its rate and time remaining, every migration's
 status and progress, and a details panel per migration with its latest run, error, dependencies,
@@ -194,10 +181,11 @@ migration are kept in the URL, so links can be shared.
 
 It renders inside your app's layout, on your app's background, and uses your app's LiveView
 socket. Its styles are bundled and scoped, so it needs no asset setup. It switches to dark colors
-when an ancestor element has the `dark` class or `data-theme="dark"`. A
-`Heron.Web.Resolver` decides who may view the dashboard and who may start, stop, resume, revert or
-dry-run migrations, and is checked on every mount and every action. Set `config :heron, pubsub: MyApp.PubSub` for instant updates; without it,
-the page polls.
+when an ancestor element has the `dark` class or `data-theme="dark"`. With a Content Security
+Policy that disallows inline styles, pass `csp_nonce_assign_key:` with the conn assign that holds
+your style nonce, and the dashboard's bundled stylesheet will carry it.
+
+Set `config :heron, pubsub: MyApp.PubSub` for instant updates; without it, the page polls.
 
 ## Extending Heron
 
