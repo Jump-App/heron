@@ -3,6 +3,7 @@ defmodule Heron.Test.Migrations.Example do
 
   use Heron.Migration,
     description: "Example migration that matches no records",
+    owner: "someone",
     rerunnable?: true,
     throttle_ms: 1
 

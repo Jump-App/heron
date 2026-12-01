@@ -1,10 +1,10 @@
 defmodule Heron.Test.OwnedMigration do
   @moduledoc false
 
-  @callback owner() :: String.t() | nil
+  @callback team() :: atom()
 
   defmacro __using__(opts) do
-    {owner, opts} = Keyword.pop(opts, :owner)
+    {team, opts} = Keyword.pop(opts, :team)
 
     quote do
       use Heron.Migration, unquote(opts)
@@ -12,7 +12,7 @@ defmodule Heron.Test.OwnedMigration do
       @behaviour Heron.Test.OwnedMigration
 
       @impl Heron.Test.OwnedMigration
-      def owner, do: unquote(owner)
+      def team, do: unquote(team)
     end
   end
 end

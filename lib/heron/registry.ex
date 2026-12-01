@@ -10,6 +10,7 @@ defmodule Heron.Registry do
 
   alias Heron.Config
   alias Heron.DuplicateTimestampError
+  alias Heron.MissingOwnerError
   alias Heron.Util
 
   @doc "Every registered migration with its timestamp, oldest first."
@@ -22,6 +23,7 @@ defmodule Heron.Registry do
     |> Enum.map(fn mod -> {mod, mod.__migration_timestamp__()} end)
     |> Enum.sort_by(fn {_module, timestamp} -> timestamp end)
     |> ensure_no_duplicate_timestamps!()
+    |> ensure_owners!(Config.require_owner?())
   end
 
   @doc "Whether `module` is a registered migration."
@@ -51,6 +53,26 @@ defmodule Heron.Registry do
       {timestamp, group} ->
         raise DuplicateTimestampError, timestamp: timestamp, modules: Enum.map(group, fn {mod, _} -> mod end)
     end
+  end
+
+  @doc false
+  @spec ensure_owners!([{module(), String.t()}], boolean()) :: [{module(), String.t()}]
+  def ensure_owners!(entries, false), do: entries
+
+  def ensure_owners!(entries, true) do
+    case for({module, _ts} <- entries, owner_missing?(module), do: module) do
+      [] -> entries
+      modules -> raise MissingOwnerError, modules: modules
+    end
+  end
+
+  # An owner/0 that raises isn't reported here: the listing marks that migration broken instead.
+  defp owner_missing?(module) do
+    not Util.exported?(module, :owner, 0) or is_nil(module.owner())
+  rescue
+    _exception -> false
+  catch
+    _kind, _reason -> false
   end
 
   defp all_modules do

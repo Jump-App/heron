@@ -5,6 +5,34 @@ defmodule Heron.RegistryTest do
   alias Heron.Test.Fixtures.Noop
   alias Heron.Test.Migrations.Example
 
+  describe "list/0 with require_owner?" do
+    setup do
+      Application.put_env(:heron, :require_owner?, true)
+      on_exit(fn -> Application.delete_env(:heron, :require_owner?) end)
+    end
+
+    test "counts a migration without an owner/0 callback as missing its owner" do
+      [{module, _}] =
+        Code.compile_string("defmodule Heron.RegistryTest.NoOwnerCallback, do: def(__migration_timestamp__, do: \"1\")")
+
+      assert_raise Heron.MissingOwnerError, fn -> Registry.ensure_owners!([{module, "1"}], true) end
+    end
+
+    test "leaves a migration whose owner/0 raises for the listing to mark broken" do
+      [{module, _}] =
+        Code.compile_string("defmodule Heron.RegistryTest.RaisingOwner, do: def(owner, do: raise(\"owner exploded\"))")
+
+      assert Registry.ensure_owners!([{module, "1"}], true) == [{module, "1"}]
+    end
+
+    test "raises, naming the migrations without an owner" do
+      error = assert_raise Heron.MissingOwnerError, fn -> Registry.list() end
+
+      assert Noop in error.modules
+      refute Example in error.modules
+    end
+  end
+
   describe "list/0" do
     test "returns migration modules sorted by timestamp" do
       migrations = Registry.list()

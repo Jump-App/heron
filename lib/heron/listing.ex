@@ -56,6 +56,7 @@ defmodule Heron.Listing do
         strategy: nil,
         name: Util.short_name(module),
         description: nil,
+        owner: nil,
         start_window: nil,
         latest_run: Map.get(latest_runs, timestamp),
         latest_preview_error: Map.get(latest_preview_errors, timestamp),
@@ -83,6 +84,7 @@ defmodule Heron.Listing do
         %{
           strategy: module.strategy(),
           description: module.description(),
+          owner: if(Util.exported?(module, :owner, 0), do: module.owner()),
           start_window: if(Util.exported?(module, :start_window, 0), do: module.start_window()),
           skipped: Util.callback?(module, :skip?),
           rerunnable: Util.callback?(module, :rerunnable?),

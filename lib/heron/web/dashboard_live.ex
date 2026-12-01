@@ -16,6 +16,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
     import Heron.Web.Components
 
+    alias Heron.Config
     alias Heron.Run
 
     @filters ~w(incomplete running failed completed all)
@@ -49,7 +50,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         )
 
       if allowed? and connected?(socket) do
-        if Heron.Config.pubsub(), do: Heron.Events.subscribe_all()
+        if Config.pubsub(), do: Heron.Events.subscribe_all()
         schedule_poll(socket)
       end
 
@@ -557,7 +558,10 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     defp matches?(migration, query) do
       query = String.downcase(query)
 
-      Enum.any?([migration.name, migration.timestamp, migration.description], fn text ->
+      fields = [migration.name, migration.timestamp, migration.description]
+      fields = if Config.show_owner?(), do: [migration.owner | fields], else: fields
+
+      Enum.any?(fields, fn text ->
         text |> to_string() |> String.downcase() |> String.contains?(query)
       end)
     end

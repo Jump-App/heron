@@ -30,6 +30,10 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
     @doc "Defines a dashboard route at `path`."
     defmacro heron_dashboard(path, opts \\ []) do
+      # Expanding the module names here, as if inside a function, keeps the router from depending
+      # on the resolver and on_mount modules at compile time.
+      opts = Macro.expand_literals(opts, %{__CALLER__ | function: {:heron_dashboard, 2}})
+
       quote bind_quoted: [path: path, opts: opts] do
         resolver =
           Keyword.get(opts, :resolver) ||

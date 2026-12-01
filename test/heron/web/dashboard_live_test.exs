@@ -433,3 +433,32 @@ defmodule Heron.Web.DashboardLiveDryRunTest do
     refute has_element?(view, "[data-qa='heron-dry-run']")
   end
 end
+
+defmodule Heron.Web.DashboardLiveOwnerTest do
+  # show_owner? is application config, which async tests would see change under them.
+  use Heron.DataCase, async: false
+
+  import Phoenix.ConnTest
+  import Phoenix.LiveViewTest
+
+  alias Heron.Test.Migrations.Example
+
+  @endpoint Heron.Test.Endpoint
+
+  defp owner_selector, do: "[data-qa='heron-migration-#{Example.__migration_timestamp__()}'] [data-qa='heron-owner']"
+
+  test "shows a migration's owner when show_owner? is on" do
+    Application.put_env(:heron, :show_owner?, true)
+    on_exit(fn -> Application.delete_env(:heron, :show_owner?) end)
+
+    {:ok, view, _html} = live(build_conn(), "/open")
+
+    assert view |> element(owner_selector()) |> render() =~ "someone"
+  end
+
+  test "hides owners by default" do
+    {:ok, view, _html} = live(build_conn(), "/open")
+
+    refute has_element?(view, owner_selector())
+  end
+end

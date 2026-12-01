@@ -2,7 +2,7 @@ defmodule Heron.Test.Fixtures.Owned do
   @moduledoc false
 
   use Heron.Test.OwnedMigration,
-    owner: "someone",
+    team: :core,
     description: "Test migration defined through a wrapper macro",
     throttle_ms: 1
 
