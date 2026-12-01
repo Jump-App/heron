@@ -24,6 +24,9 @@ defmodule Heron.Migration do
   ## Options
 
     - `:description` (required) - a human-readable summary of what the migration does.
+    - `:owner` - who to contact about the migration, such as a username, for your notifiers
+      (default: `nil`). Set `require_owner?: true` in Heron's config to make it required, and
+      `show_owner?: true` to show it in the dashboard (see `Heron.Config`).
     - `:strategy` - `:cursor` (default) or `:backfill`.
     - `:batch_size` - records per batch (default: `100`).
     - `:throttle_ms` - milliseconds to wait between batches (default: `100`). Must be positive, so a
@@ -183,15 +186,15 @@ defmodule Heron.Migration do
   options and callbacks:
 
       defmodule MyApp.Migration do
-        @callback owner() :: String.t() | nil
+        @callback team() :: atom()
 
         defmacro __using__(opts) do
-          {owner, opts} = Keyword.pop(opts, :owner)
+          {team, opts} = Keyword.pop(opts, :team)
 
           quote do
             use Heron.Migration, unquote(opts)
             @behaviour MyApp.Migration
-            def owner, do: unquote(owner)
+            def team, do: unquote(team)
           end
         end
       end
@@ -214,6 +217,7 @@ defmodule Heron.Migration do
 
   @callback strategy() :: strategy()
   @callback description() :: String.t()
+  @callback owner() :: String.t() | nil
   @callback batch_size() :: pos_integer()
   @callback throttle_ms() :: pos_integer()
   @callback query_timeout_ms() :: pos_integer()
@@ -238,6 +242,7 @@ defmodule Heron.Migration do
 
   @optional_callbacks strategy: 0,
                       description: 0,
+                      owner: 0,
                       batch_size: 0,
                       throttle_ms: 0,
                       query_timeout_ms: 0,
@@ -310,6 +315,7 @@ defmodule Heron.Migration do
     opts =
       Keyword.validate!(opts, [
         :description,
+        owner: nil,
         strategy: :cursor,
         batch_size: 100,
         throttle_ms: 100,
@@ -340,6 +346,9 @@ defmodule Heron.Migration do
 
       @impl Heron.Migration
       def description, do: unquote(opts[:description])
+
+      @impl Heron.Migration
+      def owner, do: unquote(opts[:owner])
 
       @impl Heron.Migration
       def batch_size, do: unquote(opts[:batch_size])
@@ -382,6 +391,7 @@ defmodule Heron.Migration do
 
       defoverridable strategy: 0,
                      description: 0,
+                     owner: 0,
                      batch_size: 0,
                      throttle_ms: 0,
                      query_timeout_ms: 0,
@@ -408,6 +418,7 @@ defmodule Heron.Migration do
     end
 
     check!(is_binary(opts[:description]), :description, "a string", opts)
+    check!(is_binary(opts[:owner]) or is_nil(opts[:owner]), :owner, "a string or nil", opts)
     check!(opts[:strategy] in [:cursor, :backfill], :strategy, ":cursor or :backfill", opts)
     check!(is_list(opts[:dependencies]), :dependencies, "a list", opts)
     check!(is_boolean(opts[:pre_start_count?]), :pre_start_count?, "a boolean", opts)

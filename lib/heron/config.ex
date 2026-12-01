@@ -21,6 +21,16 @@ defmodule Heron.Config do
               default: %{},
               doc: "Named start windows, mapping a name to a module implementing `Heron.StartWindow`."
             ],
+            require_owner?: [
+              type: :boolean,
+              default: false,
+              doc: "Whether every migration must set `:owner`. `Heron.Registry.list/0` raises if one doesn't."
+            ],
+            show_owner?: [
+              type: :boolean,
+              default: false,
+              doc: "Whether the dashboard shows each migration's `:owner`."
+            ],
             workers: [
               type: :keyword_list,
               default: [],
@@ -82,6 +92,12 @@ defmodule Heron.Config do
 
   @spec start_windows() :: %{atom() => module()}
   def start_windows, do: get(:start_windows, %{})
+
+  @spec require_owner?() :: boolean()
+  def require_owner?, do: get(:require_owner?, false)
+
+  @spec show_owner?() :: boolean()
+  def show_owner?, do: get(:show_owner?, false)
 
   @spec workers() :: keyword(module())
   def workers, do: get(:workers, [])

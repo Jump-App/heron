@@ -150,6 +150,15 @@ defmodule Heron.RaisingListingCallbacksTest do
          def migrate_batch(_records, _run), do: :ok
          def start_window, do: raise("start window exploded")
        end
+       """},
+      {"19700101000107_raising_owner.ex",
+       """
+       defmodule Heron.Test.Fixtures.RaisingOwner do
+         use Heron.Migration, description: "Test migration whose owner raises"
+         def query(_run), do: nil
+         def migrate_batch(_records, _run), do: :ok
+         def owner, do: raise("owner exploded")
+       end
        """}
     ]
 
@@ -166,8 +175,8 @@ defmodule Heron.RaisingListingCallbacksTest do
       end
     end)
 
-    [description, start_window] = modules
-    %{raising_description: description, raising_start_window: start_window}
+    [description, start_window, owner] = modules
+    %{raising_description: description, raising_start_window: start_window, raising_owner: owner}
   end
 
   test "a migration whose description raises is listed as broken, alongside the others",
@@ -180,6 +189,10 @@ defmodule Heron.RaisingListingCallbacksTest do
 
   test "a migration whose start window raises is listed as broken", %{raising_start_window: module} do
     assert %{broken: "start window exploded"} = Enum.find(Heron.list_migrations(), &(&1.module == module))
+  end
+
+  test "a migration whose owner raises is listed as broken", %{raising_owner: module} do
+    assert %{broken: "owner exploded"} = Enum.find(Heron.list_migrations(), &(&1.module == module))
   end
 
   test "the dashboard renders both", %{raising_description: description, raising_start_window: start_window} do

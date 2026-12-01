@@ -18,6 +18,22 @@ defmodule Heron.MigrationTest do
     end
   end
 
+  describe "owner/0" do
+    test "defaults to nil when the option is omitted" do
+      assert is_nil(TestMigrations.Noop.owner())
+    end
+
+    test "returns the value set via the :owner option" do
+      assert Heron.Test.Migrations.Example.owner() == "someone"
+    end
+
+    test "raises when :owner is not a string" do
+      assert_raise ArgumentError, ~r/:owner must be a string or nil/, fn ->
+        compile_migration("AtomOwner", "owner: :someone", "")
+      end
+    end
+  end
+
   describe "batches_to_verify/0" do
     test "defaults to nil when the option is omitted" do
       assert is_nil(TestMigrations.Noop.batches_to_verify())
@@ -103,7 +119,7 @@ defmodule Heron.MigrationWrapperTest do
   end
 
   test "a wrapper macro can add its own callbacks" do
-    assert Owned.owner() == "someone"
+    assert Owned.team() == :core
     assert Owned.description() == "Test migration defined through a wrapper macro"
   end
 

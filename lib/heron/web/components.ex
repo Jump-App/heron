@@ -4,6 +4,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
 
     use Phoenix.Component
 
+    alias Heron.Config
     alias Heron.Run
     alias Phoenix.LiveView.JS
 
@@ -345,6 +346,9 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
             <span class="h:font-mono h:text-xs h:font-normal h:text-fg-3">{@migration.timestamp}</span>
           </div>
           <p class="h:mt-0.5 h:line-clamp-2 h:text-[13px] h:text-fg-2">{@migration.description}</p>
+          <p :if={show_owner?(@migration)} class="h:mt-0.5 h:text-xs h:text-fg-3" data-qa="heron-owner">
+            Owner: {@migration.owner}
+          </p>
           <p :if={@migration.broken} class="h:mt-1 h:line-clamp-2 h:text-[13px] h:text-danger" data-qa="heron-broken">
             {@migration.broken}
           </p>
@@ -571,6 +575,9 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
         <div class="h:flex-1 h:space-y-6 h:overflow-y-auto h:px-6 h:pt-5 h:pb-8">
           <.section title="Description">
             <p class="h:whitespace-pre-wrap">{@migration.description}</p>
+            <p :if={show_owner?(@migration)} class="h:mt-2 h:text-fg-2" data-qa="heron-owner">
+              Owner: {@migration.owner}
+            </p>
             <.tags migration={@migration} />
           </.section>
 
@@ -763,5 +770,7 @@ if Code.ensure_loaded?(Phoenix.LiveView) do
     defp describe_dry_run_error(:skipped), do: "the migration is skipped"
     defp describe_dry_run_error({:crashed, message}), do: message
     defp describe_dry_run_error(other), do: inspect(other)
+
+    defp show_owner?(migration), do: Config.show_owner?() and migration.owner != nil
   end
 end

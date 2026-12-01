@@ -1361,6 +1361,13 @@ defmodule HeronTest do
       assert migration.dependencies == []
     end
 
+    test "puts each migration's owner on its row" do
+      rows = Map.new(Heron.list_migrations(), &{&1.module, &1.owner})
+
+      assert rows[Heron.Test.Migrations.Example] == "someone"
+      assert rows[Heron.Test.Fixtures.Noop] == nil
+    end
+
     test "populates a boolean :rerunnable field on each row" do
       assert Enum.all?(Heron.list_migrations(), &is_boolean(&1.rerunnable))
     end
