@@ -89,7 +89,21 @@ Heron adds some nice-to-have functionality:
 - Stopping and resuming migrations on-demand via the UI
 - Optional reversibility
 
-## To Monarch
+### To Monarch
+
+[Monarch](https://github.com/Vetspire-VSP/monarch) is another library for data migrations run as Oban jobs.
+Like Heron, it finds your migrations, queues pending ones at boot, and records which have completed, so a
+deploy can start new migrations on its own. Heron adds:
+
+- Throttling between batches. Monarch runs a whole migration inside one Oban job, with no pause between batches.
+- A cursor strategy alongside drain-until-empty (Monarch only drains, rerunning its filter query for every batch)
+- Dependency chains between data migrations, with one automatic start at a time (Monarch queues every pending
+  migration at once)
+- Records of each run's status, progress, errors and logs (Monarch records only that a migration completed)
+- A failed migration waits for you instead of being re-queued on every deploy
+- Broader runaway protection (Monarch only catches a query that returns the same batch twice in a row)
+- Stopping, resuming and rerunning migrations on demand via the UI
+- Dry runs, verification of the first batches, and optional reversibility
 
 ## Requirements
 
