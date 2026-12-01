@@ -40,19 +40,33 @@ Heron runs it in batches as Oban jobs, stores its progress, and resumes it after
   normal traffic keeps priority.
 - **Resumable.** Runs survive restarts and deploys, picking up from their cursor. Stopped or
   failed runs can be resumed.
-- **Reversible.** Implement `reverse_query/1` and `reverse_batch/2` and a migration can be reverted
+- **Reversible.** Optionally implement `reverse_query/1` and `reverse_batch/2` and a migration can be reverted
   with the same batching machinery.
 - **Ordered by dependencies.** A migration can require others to finish first.
 - **Started automatically, if you want.** `Heron.Plugin` can start eligible migrations one at a
   time, optionally only inside a start window (say, off-peak hours).
-- **Safe by default.** Dry runs, verification of the first batches with `verify/1`, runaway
+- **Safe by default.** Dry runs, verification of the first _n_ batches with `verify/1`, runaway
   protection for queries that never drain, and per-migration timeouts.
 - **A dashboard.** An optional LiveView page to start, stop, resume, revert and dry-run
   migrations and to watch their progress.
 - **Extensible.** Notifiers, start windows, a pluggable run log, and wrapper macros for your own
   migration options.
+- **Efficient support for very large tables**. In some cases, merely querying the table to produce an ordered cursor
+  (for instance, "give me the next 1,000 records where column _x_ is non-null, ordered by ID") may be
+  prohibitively expensive. In such a case, you can use `strategy: :backfill` on your migration to simply
+  drain records until none match the query—for instance, "backfill all the records where column _x_ is non-null,
+  taking any 1,000 records at a time."
+
+## Where it's being used
+
+[Jump](https://jump.ai) has used a pre-public version of Heron since March 2026 for all its data migrations.
+It's been an effective replacement for both hand-rolled, one-off data migrations as well as scripts we would
+run in a production IEx shell. We've run over 500 total migrations, including some that took multiple weeks
+when running on multi-terabyte tables.
 
 ## How it compares
+
+### To hand-rolled data migrations
 
 [Fly's Safe Ecto Migrations guide](https://fly.io/phoenix-files/backfilling-data/) shows how to
 write a safe backfill by hand, as an Ecto migration you run from a release task. Heron is the
@@ -61,24 +75,43 @@ techniques (keyset batching, throttling, idempotent queries) and adds run state,
 reversal, dependencies, automatic starts and a UI. For *schema* changes, such as concurrent
 indexes and constraints, follow that guide; Heron only changes rows.
 
+### To Oban Pro's Backfill behaviour
+
+Oban Pro [includes](https://oban.pro/docs/pro/Oban.Pro.Backfill.html) support for cursor-based backfills.
+This is effectively a subset of Heron's functionality. Both tools support throttled, batched, resumable backfills.
+Heron adds some nice-to-have functionality:
+
+- Optional automatic starts of data migrations after a deploy (and optionally only within a certain time window)
+- Support for cursorless backfills via the `:backfill` strategy (important for very large tables where the
+  cursor query is prohibitively slow)
+- Dependency chains between data migrations (data migration C depends on B which depends on A)
+- Records of each run (the `heron_runs` table tracks status, progress, errors, logs, and a history of past runs)
+- Stopping and resuming migrations on-demand via the UI
+- Optional reversibility
+
+## To Monarch
+
 ## Requirements
 
 - PostgreSQL
-- Ecto SQL 3.13+
-- Oban 2.21+ (Oban Pro is not required)
-- Phoenix LiveView 1.0+, only for the dashboard
+- [Ecto SQL](https://hex.pm/packages/ecto_sql) 3.13+
+- [Oban](https://hex.pm/packages/oban) 2.21+ (Oban Pro is not required)
+- [Phoenix LiveView](https://hex.pm/packages/phoenix_live_view) 1.0+, only for the dashboard
 
 ## Installation
 
 ```elixir
 def deps do
-  [{:heron, "~> 0.1"}]
+  [
+    {:heron, "~> 0.1"},
+  ]
 end
 ```
 
-Create Heron's tables with a migration of your own:
+Create Heron's tables with a (traditional Ecto schema) migration of your own:
 
 ```elixir
+# Run `mix ecto.gen.migration add_heron` and save this to the resulting file
 defmodule MyApp.Repo.Migrations.AddHeron do
   use Ecto.Migration
 
@@ -125,17 +158,23 @@ mix heron.gen.migration backfill_display_names
 This creates `lib/my_app/data_migrations/YYYYMMDDHHMMSS_backfill_display_names.ex` and a test. The
 timestamp in the filename identifies the migration.
 
-The contract that makes batching safe: **`query/1` returns only rows that still need migrating.**
-Once a batch is processed, its rows must no longer match. That one rule makes restarting, resuming
-and progress counting work. A batch can be interrupted partway, by a stopped run or a node going
-down, and can run more than once, so keep batches idempotent. Set `batch_transaction?: true` if a
-partially written batch would be a problem.
+The two contracts you must guarantee as the migration author are:
 
-See `Heron.Migration` for strategies, options, reversal, verification and runaway protection.
+1. **`query/1` returns only rows that still need migrating**
+2. **`migrate_batch/2` is idempotent**
+
+Once a batch is processed, its rows must no longer match the query. (This makes restarting, resuming
+and progress counting work.) Likewise, `migrate_batch/2` can be interrupted by a manual stop or the node
+going down, and it may be re-run by a manual restart, so batches must be idempotent. If necessary, you can
+use `batch_transaction?: true` to ensure an interrupted batch leaves no partial writes.
+
+See the `Heron.Migration` docs for strategies, options, reversal, verification and runaway protection.
 
 ## Running migrations
 
-From code:
+The most common way to run Heron's data migrations is either automatically at application start (via the 
+`Heron.Plugin` Oban configuration) or manually via the web dashboard (see below). However, if you want
+to control the migrations via code, you can do so:
 
 ```elixir
 Heron.start(MyApp.DataMigrations.BackfillDisplayNames)
@@ -150,7 +189,7 @@ them.
 
 ### Concurrency
 
-Automatic starts run one migration at a time. Migrations started by hand can run alongside each
+Automatic starts run one migration at a time, sequentially. Migrations started by hand can run alongside each
 other, each batch being an Oban job on the `:heron` queue. In open-source Oban a queue's `limit` is
 per node, so on several nodes two runs' batches can execute at the same time. If you need batches
 serialized across the cluster, run the queue on a single node, or use Oban Pro's `global_limit: 1`.
