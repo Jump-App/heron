@@ -435,7 +435,7 @@ defmodule Heron.Web.DashboardLiveDryRunTest do
 end
 
 defmodule Heron.Web.DashboardLiveOwnerTest do
-  # show_owner? is application config, which async tests would see change under them.
+  # ui: [show_owner?: ...] is application config, which async tests would see change under them.
   use Heron.DataCase, async: false
 
   import Phoenix.ConnTest
@@ -447,9 +447,9 @@ defmodule Heron.Web.DashboardLiveOwnerTest do
 
   defp owner_selector, do: "[data-qa='heron-migration-#{Example.__migration_timestamp__()}'] [data-qa='heron-owner']"
 
-  test "shows a migration's owner when show_owner? is on" do
-    Application.put_env(:heron, :show_owner?, true)
-    on_exit(fn -> Application.delete_env(:heron, :show_owner?) end)
+  test "shows a migration's owner when ui: [show_owner?: true] is set" do
+    Application.put_env(:heron, :ui, show_owner?: true)
+    on_exit(fn -> Application.delete_env(:heron, :ui) end)
 
     {:ok, view, _html} = live(build_conn(), "/open")
 

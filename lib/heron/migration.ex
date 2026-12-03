@@ -26,7 +26,7 @@ defmodule Heron.Migration do
     - `:description` (required) - a human-readable summary of what the migration does.
     - `:owner` - who to contact about the migration, such as a username, for your notifiers
       (default: `nil`). Set `require_owner?: true` in Heron's config to make it required, and
-      `show_owner?: true` to show it in the dashboard (see `Heron.Config`).
+      `ui: [show_owner?: true]` to show it in the dashboard (see `Heron.Config`).
     - `:strategy` - `:cursor` (default) or `:backfill`.
     - `:batch_size` - records per batch (default: `100`).
     - `:throttle_ms` - milliseconds to wait between batches (default: `100`). Must be positive, so a

@@ -26,11 +26,6 @@ defmodule Heron.Config do
               default: false,
               doc: "Whether every migration must set `:owner`. `Heron.Registry.list/0` raises if one doesn't."
             ],
-            show_owner?: [
-              type: :boolean,
-              default: false,
-              doc: "Whether the dashboard shows each migration's `:owner`."
-            ],
             workers: [
               type: :keyword_list,
               default: [],
@@ -41,6 +36,18 @@ defmodule Heron.Config do
                 start_next: [type: :atom]
               ],
               doc: "Your own Oban worker modules for Heron's jobs. See `Heron.Jobs`."
+            ],
+            ui: [
+              type: :keyword_list,
+              default: [],
+              keys: [
+                show_owner?: [
+                  type: :boolean,
+                  default: false,
+                  doc: "Whether the dashboard shows each migration's `:owner`."
+                ]
+              ],
+              doc: "Settings that only affect the dashboard."
             ]
           )
 
@@ -97,10 +104,13 @@ defmodule Heron.Config do
   def require_owner?, do: get(:require_owner?, false)
 
   @spec show_owner?() :: boolean()
-  def show_owner?, do: get(:show_owner?, false)
+  def show_owner?, do: Keyword.get(ui(), :show_owner?, false)
 
   @spec workers() :: keyword(module())
   def workers, do: get(:workers, [])
+
+  @spec ui() :: keyword()
+  def ui, do: get(:ui, [])
 
   defp get(key, default), do: Application.get_env(:heron, key, default)
 
